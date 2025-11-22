@@ -136,6 +136,11 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<bool> _shouldShowWeatherTips() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('showWeatherTips') ?? true;
+  }
+
   String _getWeatherDescription(int? code) {
     if (code == null) return 'Unknown';
     if (code == 0) return 'Clear sky';
@@ -407,36 +412,82 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 16),
-              Card(
-                elevation: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Details',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+              FutureBuilder<bool>(
+                future: _shouldShowWeatherTips(),
+                builder: (context, snapshot) {
+                  if (snapshot.data == true && weatherCode != null) {
+                    return Card(
+                      elevation: 2,
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _getWeatherIcon(weatherCode),
+                              size: 40,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Weather Tip',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _getWeatherTip(weatherCode, temperature),
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const Divider(height: 24),
-                      _buildDetailRow('Last Updated', lastUpdate ?? 'N/A'),
-                      const SizedBox(height: 8),
-                      _buildDetailRow(
-                        'Latitude',
-                        '${latitude?.toStringAsFixed(2) ?? 'N/A'}°',
-                      ),
-                      const SizedBox(height: 8),
-                      _buildDetailRow(
-                        'Longitude',
-                        '${longitude?.toStringAsFixed(2) ?? 'N/A'}°',
-                      ),
-                    ],
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+              if (temperature != null) const SizedBox(height: 16),
+              if (temperature != null)
+                Card(
+                  elevation: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Details',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Divider(height: 24),
+                        _buildDetailRow('Last Updated', lastUpdate ?? 'N/A'),
+                        const SizedBox(height: 8),
+                        _buildDetailRow(
+                          'Latitude',
+                          '${latitude?.toStringAsFixed(2) ?? 'N/A'}°',
+                        ),
+                        const SizedBox(height: 8),
+                        _buildDetailRow(
+                          'Longitude',
+                          '${longitude?.toStringAsFixed(2) ?? 'N/A'}°',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ],
         ),
