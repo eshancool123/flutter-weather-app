@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../theme/theme_provider.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  final ThemeProvider themeProvider;
+
+  const SettingsPage({super.key, required this.themeProvider});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -11,8 +14,11 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool notificationsEnabled = true;
   bool darkModeEnabled = false;
+  bool autoRefresh = false;
+  bool showWeatherTips = true;
   String temperatureUnit = 'Celsius';
   String windSpeedUnit = 'km/h';
+  int refreshInterval = 30; // minutes
 
   @override
   void initState() {
@@ -24,9 +30,12 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       notificationsEnabled = prefs.getBool('notifications') ?? true;
-      darkModeEnabled = prefs.getBool('darkMode') ?? false;
+      darkModeEnabled = widget.themeProvider.isDarkMode;
+      autoRefresh = prefs.getBool('autoRefresh') ?? false;
+      showWeatherTips = prefs.getBool('showWeatherTips') ?? true;
       temperatureUnit = prefs.getString('tempUnit') ?? 'Celsius';
       windSpeedUnit = prefs.getString('windUnit') ?? 'km/h';
+      refreshInterval = prefs.getInt('refreshInterval') ?? 30;
     });
   }
 
@@ -34,8 +43,11 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('notifications', notificationsEnabled);
     await prefs.setBool('darkMode', darkModeEnabled);
+    await prefs.setBool('autoRefresh', autoRefresh);
+    await prefs.setBool('showWeatherTips', showWeatherTips);
     await prefs.setString('tempUnit', temperatureUnit);
     await prefs.setString('windUnit', windSpeedUnit);
+    await prefs.setInt('refreshInterval', refreshInterval);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -133,10 +145,97 @@ class _SettingsPageState extends State<SettingsPage> {
                     setState(() {
                       darkModeEnabled = value;
                     });
+                    widget.themeProvider.toggleTheme(value);
                     _saveSettings();
                   },
                   activeColor: Colors.deepPurple,
                 ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.auto_awesome,
+                  color: Colors.deepPurple,
+                ),
+                title: const Text('Weather Tips'),
+                subtitle: const Text('Show helpful weather tips'),
+                trailing: Switch(
+                  value: showWeatherTips,
+                  onChanged: (value) {
+                    setState(() {
+                      showWeatherTips = value;
+                    });
+                    _saveSettings();
+                  },
+                  activeColor: Colors.deepPurple,
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.refresh, color: Colors.deepPurple),
+                title: const Text('Auto Refresh'),
+                subtitle: Text('Refresh every $refreshInterval minutes'),
+                trailing: Switch(
+                  value: autoRefresh,
+                  onChanged: (value) {
+                    setState(() {
+                      autoRefresh = value;
+                    });
+                    _saveSettings();
+                  },
+                  activeColor: Colors.deepPurple,
+                ),
+                onTap: autoRefresh
+                    ? () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Refresh Interval'),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                RadioListTile<int>(
+                                  title: const Text('15 minutes'),
+                                  value: 15,
+                                  groupValue: refreshInterval,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      refreshInterval = value!;
+                                    });
+                                    _saveSettings();
+                                    Navigator.pop(context);
+                                  },
+                                ),
+                                RadioListTile<int>(
+                                  title: const Text('30 minutes'),
+                                  value: 30,
+                                  groupValue: refreshInterval,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      refreshInterval = value!;
+                                    });
+                                    _saveSettings();
+                                    Navigator.pop(context);
+                                  },
+                                ),
+                                RadioListTile<int>(
+                                  title: const Text('60 minutes'),
+                                  value: 60,
+                                  groupValue: refreshInterval,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      refreshInterval = value!;
+                                    });
+                                    _saveSettings();
+                                    Navigator.pop(context);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+                    : null,
               ),
             ],
           ),
